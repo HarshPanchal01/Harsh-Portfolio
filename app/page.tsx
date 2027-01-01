@@ -1,4 +1,6 @@
 import { Contact } from "@/components/contact";
+import { Film } from "@/components/film";
+import { GlidingLinks } from "@/components/gliding-links";
 import { Intro } from "@/components/intro";
 import { Jobs } from "@/components/jobs";
 import { Projects } from "@/components/projects";
@@ -10,12 +12,15 @@ export default function Home() {
     <>
       <TopBar />
       <main id="top">
-        <Intro />
-        <Jobs />
-        <Projects />
+        <Film>
+          <Intro />
+          <Jobs />
+          <Projects />
+        </Film>
         <Skills />
       </main>
       <Contact />
+      <GlidingLinks />
     </>
   );
 }

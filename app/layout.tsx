@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { meta } from "@/content/site";
+import { expect3D } from "@/lib/three-d";
 import { applySavedTheme } from "@/lib/theme";
 import "./globals.css";
 
@@ -21,10 +22,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // The script below may add data-theme before React starts, which is expected.
+    // The script below may change <html> before React starts, which is expected.
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: applySavedTheme }} />
+        <script dangerouslySetInnerHTML={{ __html: `${applySavedTheme};${expect3D}` }} />
       </head>
       <body>{children}</body>
     </html>

@@ -42,6 +42,8 @@ export const intro = {
 };
 
 export type Job = {
+  /** The lines its station sits on. The first is the train that pulls in. */
+  lines: [Line, ...Line[]];
   company: string;
   headline: string;
   text: string;
@@ -49,9 +51,10 @@ export type Job = {
   dates: string;
 };
 
-/** Newest first. The page shows them in this order. */
+/** Newest first. The page shows them in this order, each with its own station. */
 export const jobs: Job[] = [
   {
+    lines: ["platform", "data"],
     company: "Manulife",
     headline: "Monitoring for the whole company.",
     text: "I build the New Relic alerts and dashboards for the team that watches Manulife's applications and servers. I also automate Power BI reporting for executive leadership, and build Copilot Studio bots that help staff understand their alerts.",
@@ -59,6 +62,7 @@ export const jobs: Job[] = [
     dates: "July 2026 to now",
   },
   {
+    lines: ["platform"],
     company: "Sun Life",
     headline: "2,000+ simulated users.",
     text: "I scripted LoadRunner tests to find performance bottlenecks, and moved manual deployment work into Ansible Tower.",
@@ -66,6 +70,7 @@ export const jobs: Job[] = [
     dates: "September to December 2025",
   },
   {
+    lines: ["data"],
     company: "Ontario Ministry of Health",
     headline: "At least 50% less manual work.",
     text: "I automated data catalog updates, and built Python and SQL pipelines in Databricks for 10+ large datasets.",
@@ -73,6 +78,7 @@ export const jobs: Job[] = [
     dates: "May to August 2024",
   },
   {
+    lines: ["software", "platform"],
     company: "Manulife, the first time",
     headline: "One status page for 200+ employees.",
     text: "I led its development in Angular and TypeScript, and it's still in use. I also wrote the scripts that shut Kubernetes clusters down overnight.",
@@ -81,8 +87,17 @@ export const jobs: Job[] = [
   },
 ];
 
-/** A project is shown on a laptop, with figures, or on phones, with a paragraph. */
-export type Project = { name: string; code: string } & (
+/**
+ * A project is shown on a laptop, with figures, or on phones, with a paragraph.
+ * Its screenshots go in public/screenshots and show made-up data. A laptop needs
+ * 1920 by 1080, and phones need about 780 by 1480.
+ */
+export type Project = {
+  name: string;
+  code: string;
+  /** The laptop follows the page's theme. Phones show both at once. */
+  pictures: { light: string; dark: string };
+} & (
   | {
       shownOn: "laptop";
       tagline: string;
@@ -98,6 +113,10 @@ export const projects: Project[] = [
     name: "OneFinance",
     code: "https://github.com/HarshPanchal01/OneFinance",
     shownOn: "laptop",
+    pictures: {
+      light: "/screenshots/onefinance-light.webp",
+      dark: "/screenshots/onefinance-dark.webp",
+    },
     tagline: "All your money in one private app.",
     facts: [
       { figure: "50 ms", text: "or less to search 50,000 encrypted transactions" },
@@ -109,6 +128,10 @@ export const projects: Project[] = [
     name: "OnPace",
     code: "https://github.com/HarshPanchal01/OnPace",
     shownOn: "phones",
+    pictures: {
+      light: "/screenshots/onpace-light.webp",
+      dark: "/screenshots/onpace-dark.webp",
+    },
     headline: "Know early if you'll miss your target.",
     text: "A habit and attendance tracker that runs on Cloudflare, with sign-in checked twice. A release takes under a minute, and only goes live if 516 tests pass.",
   },
@@ -179,4 +202,5 @@ export const contact = {
     { text: "GitHub", href: "https://github.com/HarshPanchal01" },
     { text: "LinkedIn", href: "https://www.linkedin.com/in/HarshPanchal01" },
   ],
+  screenshotNote: "The data in the app screenshots is made up.",
 };

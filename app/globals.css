@@ -51,6 +51,10 @@ a {
   outline-offset: 4px;
   border-radius: 6px;
 }
+/* A section that a link has just moved to. Only links and buttons need a ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 
 /* ---------- Text ---------- */
 
@@ -250,6 +254,91 @@ h2 small {
   line-height: 1.05;
 }
 
+/* ---------- With 3D ---------- */
+
+/* Without data-3d on <html>, every screen above is simply a page of text and
+   the stage isn't there. With it, the stage stays put behind the words, and
+   each screen is taller than the window: that extra height is the scrolling
+   that moves the trains. svh is the window's height on a phone with the
+   address bar showing, so nothing jumps when the bar hides. */
+.stage {
+  display: none;
+}
+[data-3d] .stage {
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 100svh;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+[data-3d="ready"] .stage {
+  opacity: 1;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Clears the picture from behind the words on job screens */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--veil, 0);
+  background: linear-gradient(
+    90deg,
+    var(--bg) 36%,
+    color-mix(in srgb, var(--bg) 82%, transparent) 42%,
+    transparent 54%
+  );
+}
+[data-3d] .film .shot {
+  position: relative;
+  height: 200svh;
+}
+/* The first screen starts on top of the stage, not below it. */
+[data-3d] .film .stage + .shot {
+  height: 150svh;
+  margin-top: -100svh;
+}
+/* A laptop has to open and then show its figures. Phones only turn. */
+[data-3d] .film .laptop {
+  height: 380svh;
+}
+[data-3d] .film .phones {
+  height: 280svh;
+}
+/* Links stop a little way into a screen, once its words are fully there. */
+[data-3d] .film .shot {
+  scroll-margin-top: -12svh;
+}
+[data-3d] .film .pin {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100svh;
+  padding: 52px max(5vw, 20px) 0;
+}
+[data-3d] .film .center .words {
+  align-content: start;
+}
+[data-3d] .film .side .words {
+  align-self: center;
+  max-width: 490px;
+}
+/* The name and the figures take turns in the same place, one at the top and
+   one at the bottom. */
+[data-3d] .film .laptop .words {
+  grid-area: 1 / 1;
+  padding-block: clamp(36px, 8svh, 96px) 0;
+}
+[data-3d] .film .laptop .words + .words {
+  align-content: end;
+  padding-block: 0 clamp(20px, 4svh, 44px);
+}
+
 /* ---------- Plain sections after the projects ---------- */
 
 .plain {
@@ -293,7 +382,7 @@ footer > div {
 }
 
 footer {
-  padding: clamp(88px, 12vw, 170px) max(5vw, 20px);
+  padding: clamp(88px, 12vw, 170px) max(5vw, 20px) 44px;
   background: var(--soft);
   text-align: center;
 }
@@ -313,6 +402,18 @@ footer > div {
   text-decoration: underline;
   text-underline-offset: 6px;
 }
+footer small {
+  margin-top: clamp(48px, 7vw, 96px);
+  color: var(--dim);
+  font-size: 14px;
+}
+/* Without 3D there are no screenshots for the note to be about. */
+:root:not([data-3d]) footer {
+  padding-bottom: clamp(88px, 12vw, 170px);
+}
+:root:not([data-3d]) footer small {
+  display: none;
+}
 
 /* ---------- Smaller windows ---------- */
 
@@ -325,6 +426,19 @@ footer > div {
   }
   .side h2 small {
     margin-bottom: 6px;
+  }
+  /* The words go below the train. */
+  [data-3d] .film .side .words {
+    align-self: end;
+    max-width: none;
+  }
+  .stage::after {
+    background: linear-gradient(
+      0deg,
+      var(--bg) 40%,
+      color-mix(in srgb, var(--bg) 80%, transparent) 50%,
+      transparent 62%
+    );
   }
   .meta {
     font-size: 15px;
@@ -341,5 +455,19 @@ footer > div {
   }
   .center:not(.laptop) .words {
     padding-top: 9svh;
+  }
+}
+
+/* ---------- Less movement ---------- */
+
+/* Each screen is a still picture, so there's less to scroll past. */
+@media (prefers-reduced-motion: reduce) {
+  [data-3d] .film .shot,
+  [data-3d] .film .stage + .shot {
+    height: 130svh;
+  }
+  /* Two pictures, one for the name and one for the figures */
+  [data-3d] .film .laptop {
+    height: 200svh;
   }
 }

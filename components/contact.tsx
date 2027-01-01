@@ -17,6 +17,7 @@ export function Contact() {
             </a>
           ))}
         </p>
+        <small>{contact.screenshotNote}</small>
       </div>
     </footer>
   );

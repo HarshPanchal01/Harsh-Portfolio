@@ -8,13 +8,24 @@ const KEY = "theme";
  */
 export const applySavedTheme = `try{const t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}`;
 
+const device = "(prefers-color-scheme: dark)";
+
+export function isDark() {
+  const chosen = document.documentElement.dataset.theme;
+  return chosen ? chosen === "dark" : matchMedia(device).matches;
+}
+
+/** Calls back whenever the theme changes, from the button or the device. */
+export function onThemeChange(callback: () => void, signal: AbortSignal) {
+  const watcher = new MutationObserver(callback);
+  watcher.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  signal.addEventListener("abort", () => watcher.disconnect());
+  matchMedia(device).addEventListener("change", callback, { signal });
+}
+
 export function switchTheme() {
-  const root = document.documentElement;
-  const now =
-    root.dataset.theme ??
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const next = now === "dark" ? "light" : "dark";
-  root.dataset.theme = next;
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
   try {
     localStorage.setItem(KEY, next);
   } catch {
