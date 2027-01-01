@@ -1,116 +1,345 @@
-@import "tailwindcss";
+/* ---------- Colours and defaults ---------- */
 
+/* light-dark(a, b) uses a in light mode and b in dark mode. The page follows
+   the device, unless the theme button has set data-theme. */
 :root {
-  /* Night Owl Light */
-  --background: #fbfbfb; /* Light background from screenshot/repo */
-  --foreground: #2f3443; /* Darker gray text for better readability */
-  --accent: #4876d6; /* Blue for functions/links */
-  --accent-hover: #2c56a8;
-  --muted: #6f788d; /* Darker muted text for contrast */
-  --card-bg: #fbfbfb;
-  --border: #d6deeb; /* Light border */
-
-  /* Syntax Highlighting */
-  --color-keyword: #994cc3; /* Purple for keywords (class, const) */
-  --color-string: #c96765; /* Red/Orange for strings */
-  --color-function: #4876d6; /* Blue for functions */
-  --color-number: #aa0982; /* Pink/Purple for numbers */
-  --color-comment: #989fb1; /* Gray for comments */
-  --color-shell: #d6455d; /* Stronger rose-red for shell commands in light mode */
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #000);
+  --ink: light-dark(#1d1d1f, #f5f5f7);
+  --dim: light-dark(#62626a, #a1a1a6);
+  --soft: light-dark(#f5f5f7, #141416);
+  --link: light-dark(#c8161c, #ff6a66);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
-.dark {
-  /* Night Owl Dark */
-  --background: #011627; /* Deep blue background */
-  --foreground: #d6deeb; /* Light blue-gray text */
-  --accent: #82aaff; /* Light blue for functions/links */
-  --accent-hover: #6290ff;
-  --muted: #637777; /* Comment gray-green */
-  --card-bg: #011627;
-  --border: #5f7e97; /* Blue-gray border */
-
-  /* Syntax Highlighting */
-  --color-keyword: #c792ea; /* Purple for keywords */
-  --color-string: #ecc48d; /* Yellow/Gold for strings */
-  --color-function: #82aaff; /* Blue for functions */
-  --color-number: #f78c6c; /* Orange for numbers */
-  --color-comment: #637777; /* Gray-green for comments */
-  --color-shell: #7ece6a; /* Night Owl inspired green for shell commands in dark mode */
+* {
+  box-sizing: border-box;
+  min-width: 0;
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-muted: var(--muted);
-  --color-card-bg: var(--card-bg);
-  --color-border: var(--border);
-
-  --color-syntax-keyword: var(--color-keyword);
-  --color-syntax-string: var(--color-string);
-  --color-syntax-function: var(--color-function);
-  --color-syntax-number: var(--color-number);
-  --color-syntax-comment: var(--color-comment);
-  --color-syntax-shell: var(--color-shell);
-
-  --font-mono: var(--font-jetbrains-mono);
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-jetbrains-mono), monospace;
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
-  overflow-x: hidden;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 19px/1.5 var(--font-inter), -apple-system, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.012em;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 3px solid #1670f0;
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
+/* ---------- Text ---------- */
+
+/* clamp(smallest, scales with the window, largest) */
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.042em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(38px, 5.4vw, 80px);
+}
+h2 small {
+  display: block;
+  margin-bottom: 12px;
+  font-size: clamp(19px, 1.7vw, 24px);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.sub {
+  color: var(--dim);
+  font-size: clamp(21px, 2.1vw, 30px);
+  letter-spacing: -0.022em;
+  line-height: 1.3;
+}
+.meta {
+  color: var(--dim);
+  font-size: 17px;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
+/* ---------- Links and buttons ---------- */
 
-::-webkit-scrollbar-thumb {
-  background: var(--muted);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
-}
-
-::selection {
-  background-color: var(--accent);
-  color: #fff;
-}
-
-@keyframes shell-cursor-fade-slow {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
-.shell-cursor {
+.pill {
   display: inline-block;
-  width: 0.55ch;
-  height: 1em;
-  margin-left: 0.25rem;
-  vertical-align: -0.15em;
-  background-color: currentColor;
-  animation: shell-cursor-fade-slow 3.2s ease-in-out infinite !important;
-  will-change: opacity;
+  padding: 12px 24px;
+  border-radius: 99px;
+  background: #d4191f;
+  color: #fff;
+  font-weight: 500;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+}
+.links a:not(.pill) {
+  padding: 10px 0;
+  color: var(--link);
+}
+.links a:not(.pill):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The small arrow after a link */
+.links a:not(.pill)::after {
+  content: "";
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 0.4em;
+  border: solid;
+  border-width: 2px 2px 0 0;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+
+/* ---------- Top bar ---------- */
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  -webkit-backdrop-filter: saturate(1.8) blur(20px);
+  backdrop-filter: saturate(1.8) blur(20px);
+}
+.bar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1120px;
+  height: 52px;
+  margin: auto;
+  padding: 0 max(3vw, 16px);
+}
+.bar,
+.bar button {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.bar .name {
+  padding: 14px 0;
+  font-weight: 600;
+}
+.bar nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 30px);
+}
+.bar nav a:not(.pill) {
+  padding: 14px 0;
+}
+.bar button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.bar .pill {
+  padding: 5px 14px;
+  font-size: 14px;
+}
+
+/* ---------- Screens: one idea each ---------- */
+
+.pin {
+  max-width: 1240px;
+  margin: auto;
+  padding: 110px max(5vw, 20px) 70px;
+}
+.words {
+  display: grid;
+}
+
+.center .words {
+  justify-items: center;
+  gap: 14px;
+  padding-top: clamp(36px, 8svh, 96px);
+  text-align: center;
+}
+.side .words {
+  gap: 22px;
+  max-width: 760px;
+}
+.side h2 {
+  font-size: clamp(38px, 4.7vw, 68px);
+}
+
+.hero h1 {
+  font-size: clamp(52px, 9vw, 136px);
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  word-spacing: 0.03em;
+}
+.hero .links {
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* A short bar in the colour of its line */
+.stripe::before {
+  content: "";
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.lines {
+  display: flex;
+  gap: clamp(20px, 5vw, 72px);
+  margin-top: 8px;
+  font-size: clamp(20px, 2.3vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.lines .stripe::before {
+  margin-bottom: 12px;
+}
+
+.laptop .words {
+  padding-block: 12px;
+}
+.laptop .words + .words {
+  gap: 10px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 250px));
+  gap: clamp(16px, 4vw, 64px);
+  color: var(--dim);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.facts b {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(34px, 4.2vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+/* ---------- Plain sections after the projects ---------- */
+
+.plain {
+  padding: clamp(88px, 13vw, 190px) max(5vw, 20px);
+}
+.plain > div,
+footer > div {
+  max-width: 1080px;
+  margin: auto;
+}
+.ai {
+  background: var(--soft);
+}
+.ai p {
+  max-width: 33em;
+  margin-top: 28px;
+  color: var(--dim);
+  font-size: clamp(21px, 2.1vw, 28px);
+  letter-spacing: -0.022em;
+  line-height: 1.42;
+}
+.tools dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 44px 56px;
+  margin: 52px 0 56px;
+}
+.tools dt {
+  margin-bottom: 10px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tools .stripe::before {
+  width: 52px;
+  margin-bottom: 18px;
+}
+.tools dd {
+  color: var(--dim);
+  line-height: 1.6;
+}
+
+footer {
+  padding: clamp(88px, 12vw, 170px) max(5vw, 20px);
+  background: var(--soft);
+  text-align: center;
+}
+footer > div {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+.mail {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--link);
+  font-size: clamp(21px, 3.2vw, 40px);
+  letter-spacing: -0.035em;
+}
+.mail:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+/* ---------- Smaller windows ---------- */
+
+@media (max-width: 899px) {
+  .side .words {
+    gap: 12px;
+    padding-bottom: max(20px, 4svh);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .side h2 small {
+    margin-bottom: 6px;
+  }
+  .meta {
+    font-size: 15px;
+  }
+  .facts {
+    gap: 14px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 620px) {
+  .bar .not-on-phone {
+    display: none;
+  }
+  .center:not(.laptop) .words {
+    padding-top: 9svh;
+  }
 }
