@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+main.tex
+main.pdf
+
+# private notes and the design prototype, kept on this PC only
+/CLAUDE.md
+/ROADMAP.md
+/prototype/
