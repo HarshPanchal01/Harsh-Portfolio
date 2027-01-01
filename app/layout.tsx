@@ -11,7 +11,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Harsh Panchal",
-  description: "Harsh Panchal is a professionaldeveloper and computer science student at Ontario Tech University, passionate about software engineering, cloud platforms, and automation.",
+  description: "Harsh Panchal is a platform engineer in Toronto who works on cloud platforms, automation and software.",
   icons: {
     icon: "/favicon.svg",
   },

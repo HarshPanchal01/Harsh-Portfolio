@@ -26,8 +26,7 @@ export function Hero() {
             I&apos;m <span className="text-accent">Harsh Panchal</span>.
           </h1>
           <p className="mb-8 max-w-2xl font-mono text-base leading-relaxed text-muted sm:text-lg">
-            Currently a final year Computer Science student at Ontario Tech
-            University. I focus on{" "}
+            Platform engineer in Toronto. I focus on{" "}
             <span className="font-semibold text-syntax-keyword">
               software engineering
             </span>
@@ -50,14 +49,14 @@ export function Hero() {
           </p>
 
           <div className="flex flex-wrap gap-3 sm:gap-4">
-            <Link
-              href="/assets/Harsh_Panchal_Resume_2025.pdf"
+            <a
+              href="/Harsh_Panchal_Resume.pdf"
               target="_blank"
               className="flex items-center gap-2 rounded-md border border-accent bg-transparent px-3 py-1.5 font-mono text-xs font-medium text-accent transition-colors hover:border-accent-hover hover:bg-accent/10 hover:text-accent-hover sm:px-4 sm:py-2 sm:text-sm"
             >
               <FileText size={16} />
               resume
-            </Link>
+            </a>
             <Link
               href="https://github.com/HarshPanchal01"
               target="_blank"

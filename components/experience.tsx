@@ -7,6 +7,15 @@ import Link from "next/link";
 
 const experiences = [
   {
+    id: 5,
+    company: "Manulife",
+    role: "Associate Platform Engineer",
+    date: "July 2026 – Present",
+    link: "https://www.manulife.com",
+    description: "Associate Platform Engineer",
+    logo: "/assets/manulife.jpeg",
+  },
+  {
     id: 1,
     company: "Sun Life",
     role: "Site Reliability Analyst Intern",
@@ -17,7 +26,7 @@ const experiences = [
   },
   {
     id: 2,
-    company: "Ontario Health",
+    company: "Ontario Ministry of Health",
     role: "Data Engineer Intern",
     date: "May 2024 – Aug 2024",
     link: "https://www.ontario.ca/page/ministry-health",
