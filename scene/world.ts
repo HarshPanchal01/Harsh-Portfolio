@@ -11,6 +11,9 @@ import { slab, solid } from "./shapes";
 import { layTrack, ribbon } from "./track";
 import { createTrainYard } from "./train";
 
+/** How much of a tall window a train needs below its middle */
+const BELOW = 0.12;
+
 export function createWorld(paint: Paint) {
   const plan = planMap(jobs);
   const { scene, sun, night } = createBackdrop(paint, { sun: [20, 40, 26], reach: 62 });
@@ -66,9 +69,17 @@ export function createWorld(paint: Paint) {
      *       2.5 is halfway between the first and second jobs.
      * drift: -0.5 to 0.5 while a stop is on screen, for a little movement.
      * rolledIn: 0 to 1 as the first train arrives.
+     * clear: how far down the words start at each stop, if the window is tall.
      */
-    pose({ stop, drift }: { stop: number; drift: number }, rolledIn: number, tall: boolean): View {
-      const views = tall ? plan.tall : plan.wide;
+    pose(
+      { stop, drift }: { stop: number; drift: number },
+      rolledIn: number,
+      { tall, clear }: { tall: boolean; clear: number[] },
+    ): View {
+      // On a small phone the words need more room, so the train moves up.
+      const views = tall
+        ? plan.tall.map((view, i) => ({ ...view, oy: Math.min(view.oy, clear[i] - 0.5 - BELOW) }))
+        : plan.wide;
       const from = clamp(Math.floor(stop), 0, views.length - 2);
       const t = softer(clamp(stop - from));
 

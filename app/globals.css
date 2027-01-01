@@ -252,6 +252,7 @@ h2 small {
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1.05;
+  white-space: nowrap;
 }
 
 /* ---------- With 3D ---------- */
@@ -281,18 +282,15 @@ h2 small {
   width: 100%;
   height: 100%;
 }
-/* Clears the picture from behind the words on job screens */
+/* Clears the picture from behind the words on job screens. It's a plain colour
+   with a faded mask, because a fading colour leaves a faint line in Firefox. */
 .stage::after {
   content: "";
   position: absolute;
   inset: 0;
   opacity: var(--veil, 0);
-  background: linear-gradient(
-    90deg,
-    var(--bg) 36%,
-    color-mix(in srgb, var(--bg) 82%, transparent) 42%,
-    transparent 54%
-  );
+  background: var(--bg);
+  mask-image: linear-gradient(90deg, #000 36%, rgb(0 0 0 / 0.82) 42%, transparent 54%);
 }
 [data-3d] .film .shot {
   position: relative;
@@ -433,12 +431,7 @@ footer small {
     max-width: none;
   }
   .stage::after {
-    background: linear-gradient(
-      0deg,
-      var(--bg) 40%,
-      color-mix(in srgb, var(--bg) 80%, transparent) 50%,
-      transparent 62%
-    );
+    mask-image: linear-gradient(0deg, #000 40%, rgb(0 0 0 / 0.8) 50%, transparent 62%);
   }
   .meta {
     font-size: 15px;
@@ -455,6 +448,19 @@ footer small {
   }
   .center:not(.laptop) .words {
     padding-top: 9svh;
+  }
+}
+
+/* ---------- High contrast ---------- */
+
+/* Windows can replace a page's colours with the visitor's own. That would hide
+   the edges of the buttons and the colours of the lines. */
+@media (forced-colors: active) {
+  .pill {
+    border: 1px solid;
+  }
+  .stripe::before {
+    forced-color-adjust: none;
   }
 }
 

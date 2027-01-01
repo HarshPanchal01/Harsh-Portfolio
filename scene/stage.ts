@@ -24,6 +24,17 @@ import { createWorld } from "./world";
 
 export type Stage = ReturnType<typeof createStage>;
 
+/**
+ * A computer without a graphics chip can take too long over each frame. When
+ * frames take longer than `SLOW` seconds, the picture gets less sharp, down to
+ * `LEAST`, until it keeps up. Phones saving battery run at 30 frames a second,
+ * and that's fine, so they stay sharp.
+ */
+const SLOW = 1 / 27;
+const LEAST = 0.5;
+/** More pixels than this, on a 4K screen, are too many for a built-in chip. */
+const MOST_PIXELS = 4_500_000;
+
 /** What should be on screen. */
 export type Place = {
   /** Which stop of the map, as in world.pose() */
@@ -47,6 +58,11 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
 
   let width = 1;
   let height = 1;
+  /** How far down the words start on each screen, for narrow windows */
+  let clear: number[] = [];
+  let sharpness = 1;
+  /** How long frames have been taking lately, in seconds */
+  let pace = 1 / 60;
   let ready = false;
   let visible = true;
   let dark = false;
@@ -78,11 +94,15 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
 
   const draw = (project: Place["project"], turn: number) => {
     const aspect = width / height;
-    const frame = { aspect, height, tall: aspect < 0.95 };
+    const tall = aspect < 0.95;
     const { scene, night } = project === null ? world : desk;
     paint.apply(now.night);
     night(now.night);
-    point(project === null ? world.pose(now, rolledIn, frame.tall) : desk.pose(project, turn, frame));
+    point(
+      project === null
+        ? world.pose(now, rolledIn, { tall, clear })
+        : desk.pose(project, turn, { aspect, height, tall, clear: clear[clear.length - projects.length + project] }),
+    );
     renderer.render(scene, camera);
   };
 
@@ -98,10 +118,26 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
     draw(project, now.turn);
   };
 
+  const size = () => {
+    const enough = Math.sqrt(MOST_PIXELS / (width * height));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, enough) * sharpness);
+    renderer.setSize(width, height, false);
+  };
+
+  /** Trades sharpness for speed if this computer is struggling. */
+  const keepUp = (seconds: number) => {
+    pace += (seconds - pace) * 0.05;
+    if (pace < SLOW || sharpness === LEAST) return;
+    sharpness = Math.max(LEAST, sharpness * 0.75);
+    pace = 1 / 60;
+    size();
+  };
+
   const step = (time: number) => {
     frame = 0;
     const seconds = Math.min(0.1, (time - last) / 1000);
     last = time;
+    keepUp(seconds);
     let moving = false;
     for (const key of Object.keys(goal) as Value[]) {
       const left = goal[key] - now[key];
@@ -152,11 +188,11 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
         wake();
       });
     },
-    resize(newWidth: number, newHeight: number) {
+    resize(newWidth: number, newHeight: number, newClear: number[]) {
       width = newWidth;
       height = newHeight;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-      renderer.setSize(width, height, false);
+      clear = newClear;
+      size();
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       // Changing the size clears the canvas, so draw again straight away.

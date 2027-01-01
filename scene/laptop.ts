@@ -16,6 +16,8 @@ const TOP = 0.108;
 const TALL = 0.622;
 /** How much of the window's bottom the figures need, in CSS pixels */
 const FIGURES = 205;
+/** How much of a tall window it needs below its middle */
+const BELOW = 0.235;
 
 export function createLaptop(paint: Paint): Device {
   const aluminium = paint.material("#d6d7db", "#6f7075", { metalness: 0.92, roughness: 0.32, shine: [0.42, 0.52] });
@@ -50,7 +52,7 @@ export function createLaptop(paint: Paint): Device {
   return {
     group,
     screens: [screen],
-    pose(turn, { aspect, height, tall }) {
+    pose(turn, { aspect, height, tall, clear }) {
       const open = part(turn, 0.08, 0.55);
       const closer = part(turn, 0.3, 0.72);
       lid.rotation.x = -OPEN * open;
@@ -72,7 +74,7 @@ export function createLaptop(paint: Paint): Device {
         d: mix(15, 12.6 / size, closer) * back,
         ox: 0,
         // It starts below the name, then moves up to leave room for the figures.
-        oy: tall ? mix(0.08, -0.04, closer) : mix(0.16, -0.13 - up, closer),
+        oy: tall ? mix(0.08, Math.min(-0.04, clear - 0.5 - BELOW), closer) : mix(0.16, -0.13 - up, closer),
       };
     },
   };

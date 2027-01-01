@@ -130,13 +130,24 @@ export async function playFilm(film: HTMLElement, signal: AbortSignal) {
     scrollTo({ top: shot.top + shot.hold * (words === shot.blocks[0] ? 0.1 : 0.9), behavior: "instant" });
   };
 
+  /**
+   * How far down the window the picture can go before it meets this screen's
+   * words, from 0 to 1. Only matters when the words are below it, on a phone.
+   */
+  const clearAbove = ({ blocks, beside }: (typeof shots)[number]) => {
+    if (!beside && blocks.length === 1) return 1;
+    const words = blocks[blocks.length - 1];
+    const gap = words.children[0].getBoundingClientRect().top - words.getBoundingClientRect().top;
+    return (words.offsetTop + gap) / height;
+  };
+
   const measure = () => {
     height = box.clientHeight;
     for (const shot of shots) {
       shot.top = shot.element.getBoundingClientRect().top + scrollY;
       shot.hold = shot.element.offsetHeight - height;
     }
-    stage.resize(box.clientWidth, height);
+    stage.resize(box.clientWidth, height, shots.map(clearAbove));
     scrolled();
   };
 

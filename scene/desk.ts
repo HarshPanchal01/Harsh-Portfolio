@@ -17,6 +17,8 @@ export type Frame = {
   height: number;
   /** Narrow like a phone, so the words go below the picture */
   tall: boolean;
+  /** When it's tall, how far down the words start, from 0 to 1 */
+  clear: number;
 };
 
 export type Device = {

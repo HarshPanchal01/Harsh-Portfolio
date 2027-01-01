@@ -3,13 +3,18 @@
 
 import { Group } from "three";
 import type { Device } from "./desk";
-import { mix, part } from "./math";
+import { clamp, mix, part } from "./math";
 import type { Paint } from "./paint";
 import { createScreen } from "./screen";
 import { slab, solid } from "./shapes";
 
 const WIDTH = 1.5;
 const HEIGHT = 2.73;
+/** In a tall window: how much of it they fill, how much of that is below their
+ *  middle, and how much the top bar covers, in CSS pixels */
+const TALL = 0.4;
+const BELOW = 0.2;
+const BAR = 60;
 
 export function createPhones(paint: Paint): Device {
   const metal = paint.material("#3a3a3d", "#6f7075", { metalness: 0.95, roughness: 0.24, shine: [0.8, 0.84] });
@@ -36,7 +41,9 @@ export function createPhones(paint: Paint): Device {
   return {
     group,
     screens: [front.screen, behind.screen],
-    pose(turn, { tall }) {
+    pose(turn, { height, tall, clear }) {
+      // On a small phone they shrink to fit between the top bar and the words.
+      const size = tall ? clamp((clear - BAR / height) / TALL, 0.5, 1) : 1;
       const facing = part(turn, 0, 0.6);
       const apart = part(turn, 0.28, 0.85);
       front.phone.position.set(mix(0, -0.62, apart), 1.62, 0.3);
@@ -51,9 +58,9 @@ export function createPhones(paint: Paint): Device {
         z: 0,
         az: mix(0.12, -0.05, turn),
         el: 0.07,
-        d: tall ? 16.8 : 9.6,
+        d: tall ? 16.8 / size : 9.6,
         ox: tall ? 0 : 0.2,
-        oy: tall ? -0.18 : 0.02,
+        oy: tall ? Math.min(-0.18, clear - 0.5 - BELOW * size) : 0.02,
       };
     },
   };
