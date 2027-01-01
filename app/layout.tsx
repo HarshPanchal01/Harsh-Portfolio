@@ -13,6 +13,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  // Shared links need full addresses, and this is what they start with.
+  metadataBase: new URL(meta.address),
   title: meta.title,
   description: meta.description,
   icons: { icon: "/favicon.svg" },

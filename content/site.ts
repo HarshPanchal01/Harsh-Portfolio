@@ -11,11 +11,19 @@ export const lines = {
 
 export type Line = keyof typeof lines;
 
-/** What search engines and browser tabs show. */
+/** What browser tabs, search engines and shared links show. */
 export const meta = {
-  title: "Harsh Panchal",
+  address: "https://harshpanchal.xyz",
+  title: "Harsh Panchal, platform engineer",
   description:
     "Harsh Panchal is a platform engineer in Toronto who works on cloud platforms, automation and software.",
+  /** A saved picture of the first screen. Take a new one if its words change. */
+  picture: {
+    url: "/link-preview.png",
+    width: 1200,
+    height: 630,
+    alt: "Harsh Panchal, platform engineer in Toronto. A train at night on a red, a blue and a yellow line.",
+  },
 };
 
 const resumeFile = "/Harsh_Panchal_Resume.pdf";
@@ -124,7 +132,7 @@ export const projects: Project[] = [
     tagline: "All your money in one private app.",
     facts: [
       { figure: "50 ms", text: "or less to search 50,000 encrypted transactions" },
-      { figure: "368", text: "automated tests on every change" },
+      { figure: "380+", text: "automated tests on every change" },
       { figure: "7", text: "releases for Windows and Linux" },
     ],
   },
@@ -198,6 +206,15 @@ export const tools: {
   ],
   education:
     "Bachelor of Science in Computer Science, University of Ontario Institute of Technology, 2021 to 2026.",
+};
+
+/** The page for a wrong address, such as a mistyped or very old link. */
+export const wrongAddress = {
+  tabTitle: "Page not found",
+  heading: "There's no page here.",
+  text: "The address may have a typo, or the page may be gone.",
+  home: { text: "Go to the site", href: "/" },
+  resume: { text: "View resume", href: resumeFile },
 };
 
 export const contact = {
