@@ -18,7 +18,7 @@ import {
 import { projects } from "@/content/site";
 import { createDesk } from "./desk";
 import { createPaint } from "./paint";
-import type { View } from "./plan";
+import type { Free, View } from "./plan";
 import { createPictureLoader } from "./screen";
 import { createWorld } from "./world";
 
@@ -58,13 +58,15 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
 
   let width = 1;
   let height = 1;
-  /** How far down the words start on each screen, for narrow windows */
-  let clear: number[] = [];
+  /** Whether the words go below the picture, and the space they leave on each screen */
+  let tall = false;
+  let free: Free[] = [];
   let sharpness = 1;
   /** How long frames have been taking lately, in seconds */
   let pace = 1 / 60;
   let ready = false;
-  let visible = true;
+  /** Nothing is drawn until show() says the stage is on screen. */
+  let visible = false;
   let dark = false;
   let project: Place["project"] = null;
   /** Whether the scene that isn't showing can be rehearsed yet, or has been */
@@ -94,14 +96,13 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
 
   const draw = (project: Place["project"], turn: number) => {
     const aspect = width / height;
-    const tall = aspect < 0.95;
     const { scene, night } = project === null ? world : desk;
     paint.apply(now.night);
     night(now.night);
     point(
       project === null
-        ? world.pose(now, rolledIn, { tall, clear })
-        : desk.pose(project, turn, { aspect, height, tall, clear: clear[clear.length - projects.length + project] }),
+        ? world.pose(now, rolledIn, { aspect, tall, free })
+        : desk.pose(project, turn, { aspect, height, tall, free: free[free.length - projects.length + project] }),
     );
     renderer.render(scene, camera);
   };
@@ -188,10 +189,11 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
         wake();
       });
     },
-    resize(newWidth: number, newHeight: number, newClear: number[]) {
+    resize(newWidth: number, newHeight: number, newTall: boolean, newFree: Free[]) {
       width = newWidth;
       height = newHeight;
-      clear = newClear;
+      tall = newTall;
+      free = newFree;
       size();
       camera.aspect = width / height;
       camera.updateProjectionMatrix();

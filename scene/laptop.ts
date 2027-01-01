@@ -4,6 +4,7 @@ import { Group } from "three";
 import type { Device } from "./desk";
 import { clamp, mix, part } from "./math";
 import type { Paint } from "./paint";
+import { BAR } from "./plan";
 import { createScreen } from "./screen";
 import { boxes, slab, solid, type Box } from "./shapes";
 
@@ -16,8 +17,10 @@ const TOP = 0.108;
 const TALL = 0.622;
 /** How much of the window's bottom the figures need, in CSS pixels */
 const FIGURES = 205;
-/** How much of a tall window it needs below its middle */
-const BELOW = 0.235;
+/** When it's `TALL`, how much of that is below the point the camera looks at */
+const BELOW = 0.36;
+/** The space between it and the words below it, as a part of the window */
+const GAP = 0.03;
 
 export function createLaptop(paint: Paint): Device {
   const aluminium = paint.material("#d6d7db", "#6f7075", { metalness: 0.92, roughness: 0.32, shine: [0.42, 0.52] });
@@ -52,15 +55,17 @@ export function createLaptop(paint: Paint): Device {
   return {
     group,
     screens: [screen],
-    pose(turn, { aspect, height, tall, clear }) {
+    pose(turn, { aspect, height, tall, free }) {
       const open = part(turn, 0.08, 0.55);
       const closer = part(turn, 0.3, 0.72);
       lid.rotation.x = -OPEN * open;
       screen.light(part(turn, 0.28, 0.5));
       group.rotation.y = mix(-0.62, 0, part(turn, 0, 0.6));
 
-      // Narrow windows need the camera further back to fit its full width.
-      const back = Math.max(1, 1.5 / aspect) * (tall ? 0.7 : 1);
+      // Narrow windows need the camera further back to fit its full width, and
+      // it also has to fit between the top bar and the words below it.
+      const room = Math.max(0.2, free.bottom - GAP - BAR / height);
+      const back = tall ? Math.max(1.05 / aspect, TALL / room) : Math.max(1, 1.5 / aspect);
       // In a short window it shrinks to stay above the figures. `oy` moves up
       // with it, so that its top edge stays in the same place.
       const size = tall ? 1 : clamp((1 - FIGURES / height - TOP) / TALL, 0.5, 1);
@@ -74,7 +79,7 @@ export function createLaptop(paint: Paint): Device {
         d: mix(15, 12.6 / size, closer) * back,
         ox: 0,
         // It starts below the name, then moves up to leave room for the figures.
-        oy: tall ? mix(0.08, Math.min(-0.04, clear - 0.5 - BELOW), closer) : mix(0.16, -0.13 - up, closer),
+        oy: tall ? mix(0.08, Math.min(-0.04, free.bottom - GAP - 0.5 - BELOW / back), closer) : mix(0.16, -0.13 - up, closer),
       };
     },
   };

@@ -6,7 +6,7 @@ import { createBackdrop } from "./backdrop";
 import { createLaptop } from "./laptop";
 import type { Paint } from "./paint";
 import { createPhones } from "./phones";
-import type { View } from "./plan";
+import type { Free, View } from "./plan";
 import type { LoadPicture, Screen } from "./screen";
 
 /** The shape of the window. */
@@ -15,10 +15,9 @@ export type Frame = {
   aspect: number;
   /** In CSS pixels */
   height: number;
-  /** Narrow like a phone, so the words go below the picture */
+  /** Narrow or upright, so the words go below the picture instead of beside it */
   tall: boolean;
-  /** When it's tall, how far down the words start, from 0 to 1 */
-  clear: number;
+  free: Free;
 };
 
 export type Device = {

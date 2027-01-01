@@ -45,6 +45,15 @@ export type View = {
   oy: number;
 };
 
+/**
+ * The part of the window that a screen's words leave for the picture, from 0 at
+ * the top to 1. `bottom` only counts when the words are below the picture.
+ */
+export type Free = { top: number; bottom: number };
+
+/** How much of the window's top is behind the top bar, in CSS pixels */
+export const BAR = 60;
+
 export type Plan = {
   stations: Station[];
   /** The corners of each track, as [x, z]. */

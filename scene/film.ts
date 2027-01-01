@@ -5,6 +5,7 @@ import { projects } from "@/content/site";
 import { isDark, onThemeChange } from "@/lib/theme";
 import { showStage } from "@/lib/three-d";
 import { clamp, soft } from "./math";
+import type { Free } from "./plan";
 import { createStage } from "./stage";
 
 /**
@@ -39,11 +40,16 @@ export async function playFilm(film: HTMLElement, signal: AbortSignal) {
   // The map's screens come first, then one for each project.
   const firstProject = shots.length - projects.length;
   let height = 1;
+  /** The page is plain for now, because the window is too short for the 3D. */
+  let resting = false;
 
   const stage = createStage(canvas, calm);
+  const showAllWords = () => {
+    for (const { blocks } of shots) for (const words of blocks) words.removeAttribute("style");
+  };
   signal.addEventListener("abort", () => {
     stage.dispose();
-    for (const { blocks } of shots) for (const words of blocks) words.removeAttribute("style");
+    showAllWords();
   });
 
   const fade = (words: HTMLElement, arriving: number, leaving: number) => {
@@ -58,6 +64,7 @@ export async function playFilm(film: HTMLElement, signal: AbortSignal) {
   };
 
   const scrolled = () => {
+    if (resting) return;
     const y = scrollY;
     let i = 0;
     while (i < shots.length - 1 && y >= shots[i + 1].top) i++;
@@ -124,30 +131,41 @@ export async function playFilm(film: HTMLElement, signal: AbortSignal) {
    * This moves the page to where those words can be seen.
    */
   const focused = ({ target }: FocusEvent) => {
+    if (resting) return;
     const words = (target as Element).closest<HTMLElement>(".words");
     const shot = shots.find(({ blocks }) => words && blocks.includes(words));
     if (!words || !shot || Number(words.style.opacity) > 0.5) return;
     scrollTo({ top: shot.top + shot.hold * (words === shot.blocks[0] ? 0.1 : 0.9), behavior: "instant" });
   };
 
-  /**
-   * How far down the window the picture can go before it meets this screen's
-   * words, from 0 to 1. Only matters when the words are below it, on a phone.
-   */
-  const clearAbove = ({ blocks, beside }: (typeof shots)[number]) => {
-    if (!beside && blocks.length === 1) return 1;
-    const words = blocks[blocks.length - 1];
-    const gap = words.children[0].getBoundingClientRect().top - words.getBoundingClientRect().top;
-    return (words.offsetTop + gap) / height;
+  /** Where the words above the picture end, and the words below it start. */
+  const freeSpace = ({ blocks, beside }: (typeof shots)[number]): Free => {
+    // The words slide as they fade, so this is measured from inside them.
+    const edge = (words: HTMLElement, side: "top" | "bottom") => {
+      const child = side === "top" ? words.firstElementChild! : words.lastElementChild!;
+      const within = child.getBoundingClientRect()[side] - words.getBoundingClientRect().top;
+      return (words.offsetTop + within) / height;
+    };
+    return {
+      top: beside ? 0 : edge(blocks[0], "bottom"),
+      bottom: beside || blocks.length > 1 ? edge(blocks[blocks.length - 1], "top") : 1,
+    };
   };
 
   const measure = () => {
+    // The stage has no size while the page is plain.
+    resting = box.clientHeight === 0;
+    if (resting) {
+      showAllWords();
+      return;
+    }
     height = box.clientHeight;
     for (const shot of shots) {
       shot.top = shot.element.getBoundingClientRect().top + scrollY;
       shot.hold = shot.element.offsetHeight - height;
     }
-    stage.resize(box.clientWidth, height, shots.map(clearAbove));
+    const tall = getComputedStyle(box).getPropertyValue("--words").trim() === "below";
+    stage.resize(box.clientWidth, height, tall, shots.map(freeSpace));
     scrolled();
   };
 

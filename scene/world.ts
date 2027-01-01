@@ -6,12 +6,13 @@ import { createBackdrop } from "./backdrop";
 import { createCity } from "./city";
 import { clamp, mix, softer } from "./math";
 import type { Paint } from "./paint";
-import { planMap, type View } from "./plan";
+import { planMap, type Free, type View } from "./plan";
 import { slab, solid } from "./shapes";
 import { layTrack, ribbon } from "./track";
 import { createTrainYard } from "./train";
 
-/** How much of a tall window a train needs below its middle */
+/** How much of the window a train needs above and below its middle */
+const ABOVE = 0.12;
 const BELOW = 0.12;
 
 export function createWorld(paint: Paint) {
@@ -69,17 +70,21 @@ export function createWorld(paint: Paint) {
      *       2.5 is halfway between the first and second jobs.
      * drift: -0.5 to 0.5 while a stop is on screen, for a little movement.
      * rolledIn: 0 to 1 as the first train arrives.
-     * clear: how far down the words start at each stop, if the window is tall.
+     * free: the space that the words leave at each stop.
      */
     pose(
       { stop, drift }: { stop: number; drift: number },
       rolledIn: number,
-      { tall, clear }: { tall: boolean; clear: number[] },
+      { aspect, tall, free }: { aspect: number; tall: boolean; free: Free[] },
     ): View {
-      // On a small phone the words need more room, so the train moves up.
-      const views = tall
-        ? plan.tall.map((view, i) => ({ ...view, oy: Math.min(view.oy, clear[i] - 0.5 - BELOW) }))
-        : plan.wide;
+      // In a small window the words need more of it, so the opening train moves
+      // down, and the ones with words below them move up.
+      const views = (tall ? plan.tall : plan.wide).map((view, i): View => {
+        // The whole map runs across the window, unless that's too narrow.
+        if (i === 1) return aspect < 0.95 ? plan.tall[i] : plan.wide[i];
+        if (i === 0) return { ...view, oy: Math.max(view.oy, free[i].top + ABOVE - 0.5) };
+        return tall ? { ...view, oy: Math.min(view.oy, free[i].bottom - 0.5 - BELOW) } : view;
+      });
       const from = clamp(Math.floor(stop), 0, views.length - 2);
       const t = softer(clamp(stop - from));
 

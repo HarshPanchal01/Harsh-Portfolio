@@ -95,8 +95,11 @@ export const jobs: Job[] = [
 export type Project = {
   name: string;
   code: string;
-  /** The laptop follows the page's theme. Phones show both at once. */
-  pictures: { light: string; dark: string };
+  /**
+   * The laptop follows the page's theme. Phones show both at once. `alt` says
+   * what's in the picture, for people who can't see it.
+   */
+  pictures: { light: string; dark: string; alt: string };
 } & (
   | {
       shownOn: "laptop";
@@ -116,6 +119,7 @@ export const projects: Project[] = [
     pictures: {
       light: "/screenshots/onefinance-light.webp",
       dark: "/screenshots/onefinance-dark.webp",
+      alt: "The OneFinance dashboard, showing income, expenses, net worth, recent transactions, spending and upcoming bills.",
     },
     tagline: "All your money in one private app.",
     facts: [
@@ -131,6 +135,7 @@ export const projects: Project[] = [
     pictures: {
       light: "/screenshots/onpace-light.webp",
       dark: "/screenshots/onpace-dark.webp",
+      alt: "OnPace on a phone, showing a calendar of the month and how close the target is.",
     },
     headline: "Know early if you'll miss your target.",
     text: "A habit and attendance tracker that runs on Cloudflare, with sign-in checked twice. A release takes under a minute, and only goes live if 516 tests pass.",
