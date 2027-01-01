@@ -1,41 +1,35 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
+import { meta } from "@/content/site";
+import { expect3D } from "@/lib/three-d";
+import { applySavedTheme } from "@/lib/theme";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+// Downloaded when the site is built, so visitors never contact Google.
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  axes: ["opsz"],
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
-  title: "Harsh Panchal",
-  description: "Harsh Panchal is a platform engineer in Toronto who works on cloud platforms, automation and software.",
-  icons: {
-    icon: "/favicon.svg",
-  },
+  // Shared links need full addresses, and this is what they start with.
+  metadataBase: new URL(meta.address),
+  title: meta.title,
+  description: meta.description,
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${jetbrainsMono.variable} antialiased min-h-screen flex flex-col`}
-      >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem
-          disableTransitionOnChange
-        >
-          {children}
-        </ThemeProvider>
-      </body>
+    // The script below may change <html> before React starts, which is expected.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `${applySavedTheme};${expect3D}` }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

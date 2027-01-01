@@ -1,116 +1,573 @@
-@import "tailwindcss";
+/* ---------- Colours and defaults ---------- */
 
+/* light-dark(a, b) uses a in light mode and b in dark mode. The page follows
+   the device, unless the theme button has set data-theme. */
 :root {
-  /* Night Owl Light */
-  --background: #fbfbfb; /* Light background from screenshot/repo */
-  --foreground: #2f3443; /* Darker gray text for better readability */
-  --accent: #4876d6; /* Blue for functions/links */
-  --accent-hover: #2c56a8;
-  --muted: #6f788d; /* Darker muted text for contrast */
-  --card-bg: #fbfbfb;
-  --border: #d6deeb; /* Light border */
-
-  /* Syntax Highlighting */
-  --color-keyword: #994cc3; /* Purple for keywords (class, const) */
-  --color-string: #c96765; /* Red/Orange for strings */
-  --color-function: #4876d6; /* Blue for functions */
-  --color-number: #aa0982; /* Pink/Purple for numbers */
-  --color-comment: #989fb1; /* Gray for comments */
-  --color-shell: #d6455d; /* Stronger rose-red for shell commands in light mode */
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #000);
+  --ink: light-dark(#1d1d1f, #f5f5f7);
+  --dim: light-dark(#62626a, #a1a1a6);
+  --soft: light-dark(#f5f5f7, #141416);
+  --link: light-dark(#c8161c, #ff6a66);
+  /* The same choice for pictures, which light-dark() can't switch */
+  --if-light: block;
+  --if-dark: none;
+  --light-order: 0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --if-light: none;
+    --if-dark: block;
+    --light-order: 1;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --if-light: block;
+  --if-dark: none;
+  --light-order: 0;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --if-light: none;
+  --if-dark: block;
+  --light-order: 1;
 }
 
-.dark {
-  /* Night Owl Dark */
-  --background: #011627; /* Deep blue background */
-  --foreground: #d6deeb; /* Light blue-gray text */
-  --accent: #82aaff; /* Light blue for functions/links */
-  --accent-hover: #6290ff;
-  --muted: #637777; /* Comment gray-green */
-  --card-bg: #011627;
-  --border: #5f7e97; /* Blue-gray border */
-
-  /* Syntax Highlighting */
-  --color-keyword: #c792ea; /* Purple for keywords */
-  --color-string: #ecc48d; /* Yellow/Gold for strings */
-  --color-function: #82aaff; /* Blue for functions */
-  --color-number: #f78c6c; /* Orange for numbers */
-  --color-comment: #637777; /* Gray-green for comments */
-  --color-shell: #7ece6a; /* Night Owl inspired green for shell commands in dark mode */
+* {
+  box-sizing: border-box;
+  min-width: 0;
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-muted: var(--muted);
-  --color-card-bg: var(--card-bg);
-  --color-border: var(--border);
-
-  --color-syntax-keyword: var(--color-keyword);
-  --color-syntax-string: var(--color-string);
-  --color-syntax-function: var(--color-function);
-  --color-syntax-number: var(--color-number);
-  --color-syntax-comment: var(--color-comment);
-  --color-syntax-shell: var(--color-shell);
-
-  --font-mono: var(--font-jetbrains-mono);
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-jetbrains-mono), monospace;
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
-  overflow-x: hidden;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 19px/1.5 var(--font-inter), -apple-system, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.012em;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 3px solid #1670f0;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+/* A section that a link has just moved to. Only links and buttons need a ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
+/* ---------- Text ---------- */
+
+/* clamp(smallest, scales with the window, largest) */
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.042em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(38px, 5.4vw, 80px);
+}
+h2 small {
+  display: block;
+  margin-bottom: 12px;
+  font-size: clamp(19px, 1.7vw, 24px);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.sub {
+  color: var(--dim);
+  font-size: clamp(21px, 2.1vw, 30px);
+  letter-spacing: -0.022em;
+  line-height: 1.3;
+}
+.meta {
+  color: var(--dim);
+  font-size: 17px;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
+/* ---------- Links and buttons ---------- */
 
-::-webkit-scrollbar-thumb {
-  background: var(--muted);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
-}
-
-::selection {
-  background-color: var(--accent);
-  color: #fff;
-}
-
-@keyframes shell-cursor-fade-slow {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
-.shell-cursor {
+.pill {
   display: inline-block;
-  width: 0.55ch;
-  height: 1em;
-  margin-left: 0.25rem;
-  vertical-align: -0.15em;
-  background-color: currentColor;
-  animation: shell-cursor-fade-slow 3.2s ease-in-out infinite !important;
-  will-change: opacity;
+  padding: 12px 24px;
+  border-radius: 99px;
+  background: #d4191f;
+  color: #fff;
+  font-weight: 500;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+}
+.links a:not(.pill) {
+  padding: 10px 0;
+  color: var(--link);
+}
+.links a:not(.pill):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The small arrow after a link */
+.links a:not(.pill)::after {
+  content: "";
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 0.4em;
+  border: solid;
+  border-width: 2px 2px 0 0;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+
+/* ---------- Top bar ---------- */
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  -webkit-backdrop-filter: saturate(1.8) blur(20px);
+  backdrop-filter: saturate(1.8) blur(20px);
+}
+.bar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1120px;
+  height: 52px;
+  margin: auto;
+  padding: 0 max(3vw, 16px);
+}
+.bar,
+.bar button {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.bar .name {
+  padding: 14px 0;
+  font-weight: 600;
+}
+.bar nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 30px);
+}
+.bar nav a:not(.pill) {
+  padding: 14px 0;
+}
+.bar button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.bar .pill {
+  padding: 5px 14px;
+  font-size: 14px;
+}
+
+/* ---------- Screens: one idea each ---------- */
+
+.pin {
+  max-width: 1240px;
+  margin: auto;
+  padding: 110px max(5vw, 20px) 70px;
+}
+.words {
+  display: grid;
+}
+
+.center .words {
+  justify-items: center;
+  gap: 14px;
+  padding-top: clamp(36px, 8svh, 96px);
+  text-align: center;
+}
+.side .words {
+  gap: 22px;
+  max-width: 760px;
+}
+.side h2 {
+  font-size: clamp(38px, 4.7vw, 68px);
+}
+
+.hero h1 {
+  font-size: clamp(52px, 9vw, 136px);
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  word-spacing: 0.03em;
+}
+.hero .links {
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* A short bar in the colour of its line */
+.stripe::before {
+  content: "";
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.lines {
+  display: flex;
+  gap: clamp(20px, 5vw, 72px);
+  margin-top: 8px;
+  font-size: clamp(20px, 2.3vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.lines .stripe::before {
+  margin-bottom: 12px;
+}
+
+.laptop .words {
+  padding-block: 12px;
+}
+.laptop .words ~ .words {
+  gap: 10px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 250px));
+  gap: clamp(16px, 4vw, 64px);
+  color: var(--dim);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.facts b {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(34px, 4.2vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* ---------- Pictures of the apps, without 3D ---------- */
+
+.app img {
+  height: auto;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
+    0 24px 60px rgb(0 0 0 / 0.14);
+}
+.laptop .app {
+  padding-block: 16px;
+}
+/* Never taller than the window, so a phone held sideways shows all of it */
+.laptop .app img {
+  width: min(100%, 920px, 150svh);
+  margin: auto;
+}
+.laptop .for-light {
+  display: var(--if-light);
+}
+.laptop .for-dark {
+  display: var(--if-dark);
+}
+/* The one in the page's theme comes first. */
+.phones .app {
+  display: flex;
+  gap: 20px;
+  margin-top: 36px;
+}
+.phones .app img {
+  width: calc(50% - 10px);
+  max-width: 250px;
+  border-radius: 26px;
+}
+.phones .for-light {
+  order: var(--light-order);
+}
+@media (min-width: 700px) {
+  :root:not([data-3d]) .phones .pin {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 40px;
+  }
+  .phones .app {
+    margin: 0;
+  }
+  .phones .app img {
+    width: clamp(150px, 17.4vw, 250px);
+  }
+}
+
+/* ---------- With 3D ---------- */
+
+/* Without data-3d on <html>, every screen above is simply a page of text and
+   the stage isn't there. With it, the stage stays put behind the words, and
+   each screen is taller than the window: that extra height is the scrolling
+   that moves the trains. svh is the window's height on a phone with the
+   address bar showing, so nothing jumps when the bar hides. */
+.stage {
+  display: none;
+}
+[data-3d] .stage {
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 100svh;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+[data-3d="ready"] .stage {
+  opacity: 1;
+}
+/* The devices show the screenshots instead. */
+[data-3d] .film .app {
+  display: none;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Clears the picture from behind the words on job screens. It's a plain colour
+   with a faded mask, because a fading colour leaves a faint line in Firefox. */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--veil, 0);
+  background: var(--bg);
+  mask-image: linear-gradient(90deg, #000 36%, rgb(0 0 0 / 0.82) 42%, transparent 54%);
+}
+[data-3d] .film .shot {
+  position: relative;
+  height: 200svh;
+}
+/* The first screen starts on top of the stage, not below it. */
+[data-3d] .film .stage + .shot {
+  height: 150svh;
+  margin-top: -100svh;
+}
+/* A laptop has to open and then show its figures. Phones only turn. */
+[data-3d] .film .laptop {
+  height: 380svh;
+}
+[data-3d] .film .phones {
+  height: 280svh;
+}
+/* Links stop a little way into a screen, once its words are fully there. */
+[data-3d] .film .shot {
+  scroll-margin-top: -12svh;
+}
+[data-3d] .film .pin {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100svh;
+  padding: 52px max(5vw, 20px) 0;
+}
+[data-3d] .film .center .words {
+  align-content: start;
+}
+[data-3d] .film .side .words {
+  align-self: center;
+  max-width: min(490px, 43vw);
+}
+/* The name and the figures take turns in the same place, one at the top and
+   one at the bottom. */
+[data-3d] .film .laptop .words {
+  grid-area: 1 / 1;
+  padding-block: clamp(36px, 8svh, 96px) 0;
+}
+[data-3d] .film .laptop .words ~ .words {
+  align-content: end;
+  padding-block: 0 clamp(20px, 4svh, 44px);
+}
+
+/* ---------- Plain sections after the projects ---------- */
+
+.plain {
+  padding: clamp(88px, 13vw, 190px) max(5vw, 20px);
+}
+.plain > div,
+footer > div {
+  max-width: 1080px;
+  margin: auto;
+}
+.ai {
+  background: var(--soft);
+}
+.ai p {
+  max-width: 33em;
+  margin-top: 28px;
+  color: var(--dim);
+  font-size: clamp(21px, 2.1vw, 28px);
+  letter-spacing: -0.022em;
+  line-height: 1.42;
+}
+.tools dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 44px 56px;
+  margin: 52px 0 56px;
+}
+.tools dt {
+  margin-bottom: 10px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tools .stripe::before {
+  width: 52px;
+  margin-bottom: 18px;
+}
+.tools dd {
+  color: var(--dim);
+  line-height: 1.6;
+}
+
+footer {
+  padding: clamp(88px, 12vw, 170px) max(5vw, 20px) 44px;
+  background: var(--soft);
+  text-align: center;
+}
+footer > div {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+.mail {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--link);
+  font-size: clamp(21px, 3.2vw, 40px);
+  letter-spacing: -0.035em;
+}
+.mail:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+footer small {
+  margin-top: clamp(48px, 7vw, 96px);
+  color: var(--dim);
+  font-size: 14px;
+}
+
+/* ---------- The page for a wrong address ---------- */
+
+.lost {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  min-height: 100svh;
+  padding: 40px max(5vw, 20px);
+  text-align: center;
+}
+.lost h1 {
+  font-size: clamp(38px, 5.4vw, 80px);
+}
+.lost .links {
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* ---------- Smaller windows ---------- */
+
+@media (max-width: 899px) {
+  .side .words {
+    gap: 12px;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .side h2 small {
+    margin-bottom: 6px;
+  }
+  .meta {
+    font-size: 15px;
+  }
+  .facts {
+    gap: 14px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+/* In a narrow, upright or nearly square window, the words go below the train
+   instead of beside it. scene/film.ts reads --words, so the picture makes room
+   in the same place. */
+@media (max-width: 899px), (max-aspect-ratio: 5/4) {
+  .side .words {
+    padding-bottom: max(20px, 4svh);
+  }
+  .stage {
+    --words: below;
+  }
+  [data-3d] .film .side .words {
+    align-self: end;
+    max-width: none;
+  }
+  .stage::after {
+    mask-image: linear-gradient(0deg, #000 40%, rgb(0 0 0 / 0.8) 50%, transparent 62%);
+  }
+}
+@media (max-width: 620px) {
+  .bar .not-on-phone {
+    display: none;
+  }
+  .center:not(.laptop) .words {
+    padding-top: 9svh;
+  }
+}
+
+/* ---------- High contrast ---------- */
+
+/* Windows can replace a page's colours with the visitor's own. That would hide
+   the edges of the buttons and the colours of the lines. */
+@media (forced-colors: active) {
+  .pill {
+    border: 1px solid;
+  }
+  .stripe::before {
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------- Less movement ---------- */
+
+/* Each screen is a still picture, so there's less to scroll past. */
+@media (prefers-reduced-motion: reduce) {
+  [data-3d] .film .shot,
+  [data-3d] .film .stage + .shot {
+    height: 130svh;
+  }
+  /* Two pictures, one for the name and one for the figures */
+  [data-3d] .film .laptop {
+    height: 200svh;
+  }
 }
