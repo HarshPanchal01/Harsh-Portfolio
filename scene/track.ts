@@ -3,9 +3,9 @@ import { clamp } from "./math";
 
 export type Track = ReturnType<typeof layTrack>;
 
-/** Joins corners into a track with rounded bends that trains can follow. */
-export function layTrack(corners: [number, number][], radius = 7) {
-  const points = roundCorners(corners.map(([x, z]) => new Vector2(x, z)), radius);
+/** Joins points into a track with smooth bends that trains can follow. */
+export function layTrack(corners: [number, number][]) {
+  const points = smooth(corners.map(([x, z]) => new Vector2(x, z)));
 
   // How far along the track each point is
   const distance = [0];
@@ -14,50 +14,51 @@ export function layTrack(corners: [number, number][], radius = 7) {
   }
   const length = distance[distance.length - 1];
 
-  /** The point between two neighbours where `value` falls in a rising list. */
-  const find = (value: number, list: (i: number) => number) => {
+  /** The place that is `along` from the start. In the result, y means z. */
+  const at = (along: number, out: Vector2) => {
     let low = 0;
     let high = points.length - 1;
     while (high - low > 1) {
       const middle = (low + high) >> 1;
-      if (list(middle) <= value) low = middle;
+      if (distance[middle] <= along) low = middle;
       else high = middle;
     }
-    return { low, t: clamp((value - list(low)) / (list(high) - list(low))) };
+    const t = clamp((along - distance[low]) / (distance[high] - distance[low]));
+    return out.copy(points[low]).lerp(points[high], t);
   };
+
+  /** Places all the way along, close together */
+  const samples = Array.from({ length: Math.ceil(length * 4) + 1 }, (_, i) => {
+    const along = Math.min(length, i / 4);
+    return { along, place: at(along, new Vector2()) };
+  });
 
   return {
     length,
-    /** The place that is `along` from the start. In the result, y means z. */
-    at(along: number, out: Vector2) {
-      const { low, t } = find(along, (i) => distance[i]);
-      return out.copy(points[low]).lerp(points[low + 1], t);
-    },
-    /** How far along the track x is. Tracks always run forwards, so there's only one answer. */
-    distanceTo(x: number) {
-      const { low, t } = find(x, (i) => points[i].x);
-      return distance[low] + (distance[low + 1] - distance[low]) * t;
+    at,
+    /** How far along the track is nearest to a place, and how far away that is. */
+    nearest(x: number, z: number) {
+      let best = { along: 0, away: Infinity };
+      for (const { along, place } of samples) {
+        const away = Math.hypot(place.x - x, place.y - z);
+        if (away < best.away) best = { along, away };
+      }
+      return best;
     },
   };
 }
 
-function roundCorners(corners: Vector2[], radius: number) {
-  const points = [corners[0]];
-  const towards = (from: Vector2, to: Vector2) =>
-    from.clone().add(to.clone().sub(from).setLength(radius));
-  for (let i = 1; i < corners.length - 1; i++) {
-    const corner = corners[i];
-    const start = towards(corner, corners[i - 1]);
-    const end = towards(corner, corners[i + 1]);
-    for (let k = 0; k <= 24; k++) {
-      const t = k / 24;
-      const a = start.clone().lerp(corner, t);
-      const b = corner.clone().lerp(end, t);
-      points.push(a.lerp(b, t));
-    }
+/** Cuts off every corner three times, which leaves a curve. */
+function smooth(points: Vector2[]) {
+  let line = points;
+  for (let round = 0; round < 3; round++) {
+    line = [
+      line[0],
+      ...line.slice(1).flatMap((to, i) => [line[i].clone().lerp(to, 0.25), line[i].clone().lerp(to, 0.75)]),
+      line[line.length - 1],
+    ];
   }
-  points.push(corners[corners.length - 1]);
-  return points;
+  return line;
 }
 
 /** The shape of a line if you cut across it, as [sideways, height]. */
@@ -73,7 +74,7 @@ const PROFILE = [
 ];
 
 /** The coloured line itself: the profile, pulled along the track. */
-export function ribbon(track: Track) {
+export function ribbon(track: Track, width = 1) {
   const position: number[] = [];
   const index: number[] = [];
   const here = new Vector2();
@@ -90,7 +91,7 @@ export function ribbon(track: Track) {
       .sub(track.at(along - 0.2, before))
       .normalize();
     for (const [side, height] of PROFILE) {
-      position.push(here.x - forward.y * side, height, here.y + forward.x * side);
+      position.push(here.x - forward.y * side * width, height, here.y + forward.x * side * width);
     }
   }
   for (let i = 0; i < steps; i++) {

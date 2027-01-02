@@ -1,4 +1,5 @@
-import { ai, lines, tools } from "@/content/site";
+import { Logo } from "@/components/logo";
+import { ai, tools } from "@/content/site";
 
 export function Skills() {
   return (
@@ -16,15 +17,17 @@ export function Skills() {
           <dl>
             {tools.groups.map((group) => (
               <div key={group.name}>
-                <dt
-                  className="stripe"
-                  style={
-                    { "--line": lines[group.line].color } as React.CSSProperties
-                  }
-                >
-                  {group.name}
-                </dt>
-                <dd>{group.items.join(", ")}</dd>
+                <dt>{group.name}</dt>
+                <dd>
+                  <ul>
+                    {group.items.map(({ name, logo }) => (
+                      <li key={name}>
+                        {logo && <Logo file={logo} />}
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
               </div>
             ))}
           </dl>

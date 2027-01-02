@@ -4,7 +4,7 @@ import { Group } from "three";
 import type { Device } from "./desk";
 import { clamp, mix, part } from "./math";
 import type { Paint } from "./paint";
-import { BAR } from "./plan";
+import { BAR } from "./view";
 import { createScreen } from "./screen";
 import { boxes, slab, solid, type Box } from "./shapes";
 

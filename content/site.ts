@@ -2,14 +2,10 @@
 // Components only decide where things go, so changing the site's text
 // never means touching them. Titles, dates and figures must match the resume.
 
-/** The three kinds of work. Each has one colour, used everywhere it appears. */
-export const lines = {
-  platform: { name: "Platform", color: "#e0262b" },
-  data: { name: "Data", color: "#1670f0" },
-  software: { name: "Software", color: "#ffb800" },
-} as const;
+import { stops, type Stop } from "./line-1";
 
-export type Line = keyof typeof lines;
+/** The subway line that every job is on. */
+export const line = { name: "Line 1", number: "1", color: "#f8c300" };
 
 /** What browser tabs, search engines and shared links show. */
 export const meta = {
@@ -22,7 +18,7 @@ export const meta = {
     url: "/link-preview.png",
     width: 1200,
     height: 630,
-    alt: "Harsh Panchal, platform engineer in Toronto. A train at night on a red, a blue and a yellow line.",
+    alt: "Harsh Panchal, platform engineer in Toronto. A subway train at night on a yellow line.",
   },
 };
 
@@ -33,7 +29,7 @@ export const topBar = {
   menuLabel: "Main",
   // A phone only has room for the links marked onPhone.
   links: [
-    { text: "Work", href: "#work", onPhone: false },
+    { text: "Experience", href: "#experience", onPhone: false },
     { text: "Projects", href: "#projects", onPhone: true },
     { text: "Contact", href: "#contact", onPhone: false },
   ],
@@ -45,55 +41,107 @@ export const intro = {
   name: "Harsh Panchal",
   tagline: "Platform engineer in Toronto.",
   resume: { text: "View resume", href: resumeFile },
-  work: { text: "See my work", href: "#work" },
-  linesHeading: "Three lines of work.",
+  experience: { text: "See my experience", href: "#experience" },
 };
 
 export type Job = {
-  /** The lines its station sits on. The first is the train that pulls in. */
-  lines: [Line, ...Line[]];
+  /** The stop on Line 1 nearest the office. See line-1.ts for the names. */
+  stop: Stop;
   company: string;
+  /** Shown instead of the company's name, to tell two jobs there apart. */
+  heading?: string;
+  /** A picture in public/logos of the symbol only, because the name is beside it. */
+  logo?: string;
   headline: string;
   text: string;
   title: string;
   dates: string;
 };
 
-/** Newest first. The page shows them in this order, each with its own station. */
+/**
+ * Newest first. The page shows them in this order, and the train goes to each
+ * one's station.
+ */
 export const jobs: Job[] = [
   {
-    lines: ["platform", "data"],
+    stop: "Bloor-Yonge",
     company: "Manulife",
+    logo: "manulife.svg",
     headline: "Monitoring for the whole company.",
     text: "I build the New Relic alerts and dashboards for the team that watches Manulife's applications and servers. I also automate Power BI reporting for executive leadership, and build Copilot Studio bots that help staff understand their alerts.",
     title: "Associate Platform Engineer",
     dates: "July 2026 to now",
   },
   {
-    lines: ["platform"],
+    stop: "Union",
     company: "Sun Life",
+    logo: "sun-life.svg",
     headline: "2,000+ simulated users.",
     text: "I scripted LoadRunner tests to find performance bottlenecks, and moved manual deployment work into Ansible Tower.",
     title: "Site Reliability Analyst Intern",
     dates: "September to December 2025",
   },
   {
-    lines: ["data"],
+    stop: "Finch",
     company: "Ontario Ministry of Health",
+    logo: "ontario.svg",
     headline: "At least 50% less manual work.",
     text: "I automated data catalog updates, and built Python and SQL pipelines in Databricks for 10+ large datasets.",
     title: "Data Engineer Intern",
     dates: "May to August 2024",
   },
   {
-    lines: ["software", "platform"],
-    company: "Manulife, the first time",
+    stop: "Bloor-Yonge",
+    company: "Manulife",
+    heading: "Manulife, the first time",
+    logo: "manulife.svg",
     headline: "One status page for 200+ employees.",
     text: "I led its development in Angular and TypeScript, and it's still in use. I also wrote the scripts that shut Kubernetes clusters down overnight.",
     title: "Platform Reliability Engineer Intern",
     dates: "September 2023 to April 2024",
   },
 ];
+
+/** What a job's own address ends with, such as #sun-life. */
+export const jobId = (i: number) =>
+  i === 0
+    ? "experience"
+    : (jobs[i].heading ?? jobs[i].company).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+const inWords = (n: number) =>
+  ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] ?? `${n}`;
+const count = (n: number, thing: string) => `${inWords(n)} ${thing}${n === 1 ? "" : "s"}.`;
+const times = (n: number) => (n === 1 ? "" : n === 2 ? ", twice" : `, ${n} times`);
+
+/** Every stop with a job, in the order the line reaches them. */
+const workStops = stops
+  .map(({ name }) => {
+    const here = jobs.flatMap((job, i) => (job.stop === name ? [{ ...job, i }] : []));
+    const companies = [...new Set(here.map((job) => job.company))].map((company) => {
+      const theirs = here.filter((job) => job.company === company);
+      // The link goes to the newest job there.
+      return { text: company + times(theirs.length), logo: theirs[0].logo, href: `#${jobId(theirs[0].i)}` };
+    });
+    return { name, companies };
+  })
+  .filter(({ companies }) => companies.length > 0);
+
+/** The map of the whole line. It counts the jobs itself, so it's never out of date. */
+export const map = {
+  heading: `${count(jobs.length, "job")} ${count(workStops.length, "stop")}`,
+  workStops,
+  /** The rest of the line's names, which are only shown around the 3D map */
+  otherStops: stops.map(({ name }) => name).filter((name) => !workStops.some((stop) => stop.name === name)),
+};
+
+/** Under a station's name, and on the first station until someone tries it */
+export const station = {
+  name: (stop: Stop) => `${stop} station`,
+  hint: {
+    mouse: "Drag to turn. Click the train to open its doors.",
+    touch: "Drag to turn. Tap the train to open its doors.",
+  },
+};
 
 /**
  * A project is shown on a laptop, with figures, or on phones, with a paragraph.
@@ -155,52 +203,62 @@ export const ai = {
   text: "I direct Claude Code from a written spec, and I make the design decisions and keep a log of why. Automated tests check every change. At work, I build Copilot Studio bots for other teams.",
 };
 
+/** A name, with a picture in public/logos. */
+export type Tool = { name: string; logo?: string };
+
+/**
+ * Two have no logo of their own. LoadRunner has its maker's, OpenText, and SQL
+ * has a plain database symbol.
+ */
 export const tools: {
   heading: string;
-  groups: { line: Line; name: string; items: string[] }[];
+  groups: { name: string; items: Tool[] }[];
   education: string;
 } = {
   heading: "Tools I use.",
   groups: [
     {
-      line: "platform",
       name: "Platform",
       items: [
-        "New Relic",
-        "Moogsoft",
-        "xMatters",
-        "ServiceNow",
-        "Azure",
-        "Kubernetes",
-        "Docker",
-        "Ansible Tower",
-        "GitHub Actions",
-        "Artifactory",
-        "LoadRunner",
-        "Linux",
-        "Windows Server",
-        "Bash",
+        { name: "New Relic", logo: "new-relic.svg" },
+        { name: "Moogsoft", logo: "moogsoft.webp" },
+        { name: "xMatters", logo: "xmatters.webp" },
+        { name: "ServiceNow", logo: "servicenow.webp" },
+        { name: "Azure", logo: "azure.svg" },
+        { name: "Kubernetes", logo: "kubernetes.svg" },
+        { name: "Docker", logo: "docker.svg" },
+        { name: "Ansible Tower", logo: "ansible.svg" },
+        { name: "GitHub Actions", logo: "github-actions.svg" },
+        { name: "Artifactory", logo: "artifactory.svg" },
+        { name: "LoadRunner", logo: "opentext.webp" },
+        { name: "Linux", logo: "linux.webp" },
+        { name: "Windows Server", logo: "windows.svg" },
+        { name: "Bash", logo: "bash.svg" },
       ],
     },
     {
-      line: "data",
       name: "Data",
-      items: ["Python", "SQL", "Databricks", "SQL Server", "Power BI"],
+      items: [
+        { name: "Python", logo: "python.svg" },
+        { name: "SQL", logo: "database.svg" },
+        { name: "Databricks", logo: "databricks.svg" },
+        { name: "SQL Server", logo: "sql-server.svg" },
+        { name: "Power BI", logo: "power-bi.svg" },
+      ],
     },
     {
-      line: "software",
       name: "Software and AI",
       items: [
-        "TypeScript",
-        "JavaScript",
-        "Java",
-        "React",
-        "Vue",
-        "Angular",
-        "Electron",
-        "Power Apps",
-        "Claude Code",
-        "Copilot Studio",
+        { name: "TypeScript", logo: "typescript.svg" },
+        { name: "JavaScript", logo: "javascript.svg" },
+        { name: "Java", logo: "java.svg" },
+        { name: "React", logo: "react.svg" },
+        { name: "Vue", logo: "vue.svg" },
+        { name: "Angular", logo: "angular.svg" },
+        { name: "Electron", logo: "electron.svg" },
+        { name: "Power Apps", logo: "power-apps.svg" },
+        { name: "Claude Code", logo: "claude.svg" },
+        { name: "Copilot Studio", logo: "copilot-studio.svg" },
       ],
     },
   ],
@@ -225,4 +283,6 @@ export const contact = {
     { text: "LinkedIn", href: "https://www.linkedin.com/in/HarshPanchal01" },
   ],
   screenshotNote: "The data in the app screenshots is made up.",
+  // The map's data is free to use as long as the page says this.
+  mapNote: "Contains information licensed under the Open Government Licence – Toronto.",
 };

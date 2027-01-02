@@ -6,7 +6,7 @@ import { createBackdrop } from "./backdrop";
 import { createLaptop } from "./laptop";
 import type { Paint } from "./paint";
 import { createPhones } from "./phones";
-import type { Free, View } from "./plan";
+import type { Free, View } from "./view";
 import type { LoadPicture, Screen } from "./screen";
 
 /** The shape of the window. */

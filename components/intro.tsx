@@ -1,5 +1,6 @@
+import { Logo } from "@/components/logo";
 import { Shot } from "@/components/shot";
-import { intro, lines } from "@/content/site";
+import { intro, line, map } from "@/content/site";
 
 export function Intro() {
   return (
@@ -12,25 +13,41 @@ export function Intro() {
             <a className="pill" href={intro.resume.href}>
               {intro.resume.text}
             </a>
-            <a href={intro.work.href}>{intro.work.text}</a>
+            <a href={intro.experience.href}>{intro.experience.text}</a>
           </p>
         </div>
       </Shot>
 
-      <Shot layout="center">
+      <Shot layout="center" className="map">
         <div className="words">
-          <h2>{intro.linesHeading}</h2>
-          <ul className="lines">
-            {Object.values(lines).map((line) => (
-              <li
-                key={line.name}
-                className="stripe"
-                style={{ "--line": line.color } as React.CSSProperties}
-              >
-                {line.name}
+          <h2>{map.heading}</h2>
+          <p className="line" style={{ "--line": line.color } as React.CSSProperties}>
+            {line.name}
+          </p>
+        </div>
+        {/* A plain list without 3D. With it, scene/labels.ts puts each name at
+            its stop on the map. */}
+        <div className="stops">
+          <ul>
+            {map.workStops.map((stop) => (
+              <li key={stop.name} data-stop={stop.name}>
+                <small>{stop.name}</small>
+                {stop.companies.map(({ text, logo, href }) => (
+                  <a key={text} href={href}>
+                    {logo && <Logo file={logo} />}
+                    {text}
+                  </a>
+                ))}
               </li>
             ))}
           </ul>
+          <div aria-hidden="true">
+            {map.otherStops.map((name) => (
+              <span key={name} data-stop={name}>
+                {name}
+              </span>
+            ))}
+          </div>
         </div>
       </Shot>
     </>

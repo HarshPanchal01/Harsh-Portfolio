@@ -1,9 +1,10 @@
-// Owns the canvas, the camera and the drawing. The map and the projects are two
-// separate scenes that share them, and only one is drawn at a time. It's told
-// where the scroll is, and draws only while something is still changing.
+// Owns the canvas, the camera and the drawing. The map, the stations and the
+// projects are separate scenes that share them, and only one is drawn at a time.
+// It's told where the scroll is, and draws only while something is changing.
 
 import {
   BackSide,
+  Box3,
   Color,
   DoubleSide,
   Mesh,
@@ -11,16 +12,23 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Raycaster,
   Scene,
   SphereGeometry,
+  Vector2,
+  Vector3,
   WebGLRenderer,
 } from "three";
-import { projects } from "@/content/site";
+import { jobs, line, projects } from "@/content/site";
 import { createDesk } from "./desk";
+import type { ToWindow } from "./labels";
+import { createMap, type Room } from "./map";
+import { clamp } from "./math";
 import { createPaint } from "./paint";
-import type { Free, View } from "./plan";
 import { createPictureLoader } from "./screen";
-import { createWorld } from "./world";
+import { createStations } from "./stations";
+import { createTrainYard } from "./train";
+import { LENS, type Free, type View } from "./view";
 
 export type Stage = ReturnType<typeof createStage>;
 
@@ -37,30 +45,46 @@ const MOST_PIXELS = 4_500_000;
 
 /** What should be on screen. */
 export type Place = {
-  /** Which stop of the map, as in world.pose() */
-  stop: number;
-  /** -0.5 to 0.5 while a stop is on screen, for a little movement */
+  /**
+   * Which screen, counting from 0: the opening, the whole map, one for each job,
+   * then one for each project. 2.5 is halfway between the first two jobs.
+   */
+  at: number;
+  /** -0.5 to 0.5 while a screen stays put, for a little movement */
   drift: number;
-  /** Which project's device to show instead of the map */
-  project: number | null;
-  /** How far that device has opened or turned, from 0 to 1 */
-  turn: number;
+  /** How far a project's device has opened or turned, from 0 to 1 */
+  open: number;
 };
 
-/** Fails if the browser can't run 3D. `calm` is the visitor's reduced motion setting. */
-export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
+/** The first screen with a job on it, and the first with a project */
+const JOBS = 2;
+const PROJECTS = JOBS + jobs.length;
+
+/** A scene, or the number of a project, because each one counts as its own */
+type Showing = "map" | "stations" | number;
+
+const sceneAt = (at: number): Showing =>
+  at < JOBS - 0.5 ? "map" : at < PROJECTS - 0.5 ? "stations" : Math.round(at) - PROJECTS;
+
+/**
+ * Fails if the browser can't run 3D. `calm` is the visitor's reduced motion
+ * setting. `mapDrawn` is called each time the map is, to move its names.
+ */
+export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList, mapDrawn: (toWindow: ToWindow) => void) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
-  const camera = new PerspectiveCamera(26, 1, 0.5, 600);
+  const camera = new PerspectiveCamera(LENS, 1, 0.5, 1200);
   const paint = createPaint(photographStudio(renderer));
-  const world = createWorld(paint);
+  const yard = createTrainYard(paint, line.color);
+  const map = createMap(paint, yard);
+  const stations = createStations(paint, yard);
   const desk = createDesk(paint, createPictureLoader(renderer), () => wake());
 
-  let width = 1;
-  let height = 1;
-  /** Whether the words go below the picture, and the space they leave on each screen */
-  let tall = false;
+  let room: Room = { width: 1, height: 1, tall: false };
+  /** The space that the words leave on each screen */
   let free: Free[] = [];
+  /** The camera at the first job, which the map leads to */
+  let firstStation: View;
   let sharpness = 1;
   /** How long frames have been taking lately, in seconds */
   let pace = 1 / 60;
@@ -68,18 +92,18 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
   /** Nothing is drawn until show() says the stage is on screen. */
   let visible = false;
   let dark = false;
-  let project: Place["project"] = null;
-  /** Whether the scene that isn't showing can be rehearsed yet, or has been */
+  let showing = sceneAt(0);
+  /** Whether the scenes that aren't showing can be rehearsed yet, or have been */
   let rehearsal: "waiting" | "ready" | "done" = "waiting";
   let frame = 0;
   let last = 0;
 
   // `goal` is where the scroll says things should be. `now` follows it
   // smoothly, so a mouse wheel's jumps turn into one movement.
-  const goal = { stop: 0, drift: 0, turn: 0, night: 0, mouseX: 0, mouseY: 0 };
+  const goal = { at: 0, drift: 0, open: 0, turn: 0, doors: 0, night: 0, mouseX: 0, mouseY: 0 };
   const now = { ...goal };
   type Value = keyof typeof goal;
-  const SPEED: Record<Value, number> = { stop: 7, drift: 7, turn: 7, night: 5, mouseX: 4, mouseY: 4 };
+  const SPEED: Record<Value, number> = { at: 7, drift: 7, open: 7, turn: 12, doors: 6, night: 5, mouseX: 4, mouseY: 4 };
   let rolledIn = calm.matches ? 1 : 0;
 
   const point = (view: View) => {
@@ -91,20 +115,38 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
       view.z + view.d * Math.cos(el) * Math.cos(az),
     );
     camera.lookAt(view.x, view.y, view.z);
+    const { width, height } = room;
     camera.setViewOffset(width, height, -view.ox * width, -view.oy * height, width, height);
   };
 
-  const draw = (project: Place["project"], turn: number) => {
-    const aspect = width / height;
-    const { scene, night } = project === null ? world : desk;
+  const at = new Vector3();
+  const toWindow: ToWindow = (x, y, z) => {
+    at.set(x, y, z).project(camera);
+    return { x: (at.x / 2 + 0.5) * room.width, y: (0.5 - at.y / 2) * room.height };
+  };
+
+  /** Draws one screen. Its scene is given because it can lag behind the scroll. */
+  const draw = (which: Showing, place: Pick<typeof now, "at" | "open">) => {
     paint.apply(now.night);
-    night(now.night);
-    point(
-      project === null
-        ? world.pose(now, rolledIn, { aspect, tall, free })
-        : desk.pose(project, turn, { aspect, height, tall, free: free[free.length - projects.length + project] }),
-    );
-    renderer.render(scene, camera);
+    const { drift, turn, doors } = now;
+    if (which === "map") {
+      map.night(now.night);
+      // The two can be far apart after a jump, but the map has an end.
+      const stop = clamp(place.at, 0, JOBS - 0.5);
+      point(map.pose({ stop, drift }, rolledIn, room, free, firstStation));
+      renderer.render(map.scene, camera);
+      mapDrawn(toWindow);
+    } else if (which === "stations") {
+      stations.night(now.night);
+      const job = clamp(place.at, JOBS - 0.5, PROJECTS - 0.5) - JOBS;
+      point(stations.pose({ job, drift, turn, doors }));
+      renderer.render(stations.scene, camera);
+    } else {
+      desk.night(now.night);
+      const { width, height, tall } = room;
+      point(desk.pose(which, place.open, { aspect: width / height, height, tall, free: free[PROJECTS + which] }));
+      renderer.render(desk.scene, camera);
+    }
   };
 
   /**
@@ -114,12 +156,16 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
    */
   const rehearse = () => {
     rehearsal = "done";
-    if (project === null) projects.forEach((_, i) => draw(i, 0.5));
-    else draw(null, 0);
-    draw(project, now.turn);
+    if (showing !== "map") draw("map", { at: 1, open: 0 });
+    if (showing !== "stations") jobs.forEach((_, i) => draw("stations", { at: JOBS + i, open: 0 }));
+    projects.forEach((_, i) => {
+      if (showing !== i) draw(i, { at: PROJECTS + i, open: 0.5 });
+    });
+    draw(showing, now);
   };
 
   const size = () => {
+    const { width, height } = room;
     const enough = Math.sqrt(MOST_PIXELS / (width * height));
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, enough) * sharpness);
     renderer.setSize(width, height, false);
@@ -153,7 +199,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
       rolledIn = calm.matches ? 1 : Math.min(1, rolledIn + seconds / 2.2);
       moving = true;
     }
-    draw(project, now.turn);
+    draw(showing, now);
     if (moving) wake(time);
     else if (rehearsal === "ready") rehearse();
   };
@@ -170,44 +216,69 @@ export function createStage(canvas: HTMLCanvasElement, calm: MediaQueryList) {
   };
   canvas.addEventListener("webglcontextrestored", restored);
 
+  const ray = new Raycaster();
+
   return {
+    /** The stops on the map, for their names */
+    spots: map.spots,
     /**
      * Prepares the graphics chip without freezing the page, then starts
      * drawing from where the visitor is now.
      */
     async start() {
-      const [first, second] = project === null ? [world, desk] : [desk, world];
+      const first = showing === "map" ? map : showing === "stations" ? stations : desk;
+      const others = [map, stations, desk].filter((one) => one !== first);
       await renderer.compileAsync(first.scene, camera);
       Object.assign(now, goal);
-      if (goal.stop > 0) rolledIn = 1;
+      if (goal.at > 0) rolledIn = 1;
       ready = true;
       wake();
       // The rest can follow once there's something to look at.
       desk.theme(dark);
-      renderer.compileAsync(second.scene, camera).then(() => {
+      Promise.all(others.map(({ scene }) => renderer.compileAsync(scene, camera))).then(() => {
         rehearsal = "ready";
         wake();
       });
     },
-    resize(newWidth: number, newHeight: number, newTall: boolean, newFree: Free[]) {
-      width = newWidth;
-      height = newHeight;
-      tall = newTall;
+    /** Returns where the first station is in the window, as parts of its size. */
+    resize(newRoom: Room, newFree: Free[]) {
+      room = newRoom;
       free = newFree;
       size();
-      camera.aspect = width / height;
+      camera.aspect = room.width / room.height;
       camera.updateProjectionMatrix();
+      const [station] = stations.resize(room, free.slice(JOBS, PROJECTS));
+      firstStation = station;
       // Changing the size clears the canvas, so draw again straight away.
-      if (ready) draw(project, now.turn);
+      if (ready) draw(showing, now);
+      return { middle: 0.5 + station.ox, bottom: station.lowest };
     },
     scrollTo(place: Place) {
-      goal.stop = place.stop;
-      goal.drift = place.drift;
-      goal.turn = place.turn;
-      // A new device starts where the scroll is, not where the last one was.
-      if (place.project !== project) now.turn = place.turn;
-      project = place.project;
+      Object.assign(goal, place);
+      // A new scene starts where the scroll is, not where the last one was.
+      const next = sceneAt(place.at);
+      if (next !== showing) Object.assign(now, place);
+      showing = next;
       wake();
+    },
+    /** How far a visitor has turned the station, and turning it */
+    turned: () => goal.turn,
+    turnTo(turn: number) {
+      goal.turn = clamp(turn, -1.7, 1.7);
+      wake();
+    },
+    doorsOpen: () => goal.doors === 1,
+    openDoors(open: boolean) {
+      goal.doors = open ? 1 : 0;
+      wake();
+    },
+    /** What's at a place in the window, in CSS pixels */
+    under(x: number, y: number): "train" | "station" | null {
+      if (showing !== "stations") return null;
+      ray.setFromCamera(new Vector2((x / room.width) * 2 - 1, 1 - (y / room.height) * 2), camera);
+      const { train, station } = stations.bounds(now.at - JOBS);
+      const hit = ([low, high]: typeof train) => ray.ray.intersectsBox(new Box3(new Vector3(...low), new Vector3(...high)));
+      return hit(train) ? "train" : hit(station) ? "station" : null;
     },
     /** Where the mouse is, from -1 to 1. The camera leans a little towards it. */
     lookAt(x: number, y: number) {

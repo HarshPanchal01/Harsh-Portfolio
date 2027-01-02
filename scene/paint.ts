@@ -40,8 +40,8 @@ export function createPaint(studio: Texture) {
   };
 
   /** A material that also gives off light at night. */
-  const lamp = (day: string, glow: string, strength: number, look: Look) => {
-    const made = material(day, day, look);
+  const lamp = (day: string, glow: string, strength: number, look: Look, night = day) => {
+    const made = material(day, night, look);
     made.emissive.set(glow);
     lamps.push({ material: made, strength });
     return made;
